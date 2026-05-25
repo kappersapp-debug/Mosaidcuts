@@ -83,14 +83,15 @@ function AnimatedNumber({ value }: { value: number | string }) {
   return <>{display}</>
 }
 
-function toMins(t: string): number {
+function toEndMins(t: string): number {
   const [h, m] = t.split(':').map(Number)
   return h === 0 && m === 0 ? 1440 : h * 60 + m
 }
 
 function generateWorkSlots(start='09:00', end='17:00') {
-  const startM = toMins(start)
-  const endM = toMins(end)
+  const [sh, sm] = start.split(':').map(Number)
+  const startM = sh * 60 + sm
+  const endM = toEndMins(end)
   const slots: string[] = []
   for (let m = startM; m < endM; m += 15)
     slots.push(`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`)
@@ -1958,10 +1959,10 @@ function SettingsView() {
   }
 
   const timeOptions: string[] = []
-  for(let h=6;h<=23;h++) for(let m=0;m<60;m+=30)
+  for(let h=0;h<=23;h++) for(let m=0;m<60;m+=30)
     timeOptions.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`)
   const timeOptions15: string[] = []
-  for(let h=6;h<=23;h++) for(let m=0;m<60;m+=15)
+  for(let h=0;h<=23;h++) for(let m=0;m<60;m+=15)
     timeOptions15.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`)
 
   const dayOrder = ['1','2','3','4','5','6','0']
