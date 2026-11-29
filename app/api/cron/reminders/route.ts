@@ -41,33 +41,42 @@ export async function GET(request: Request) {
     const cancelUrl = `${baseUrl}/?annuleer=${booking.code}`
     try {
       await transporter.sendMail({
-        from: `MoSaidCuts ✂ <${process.env.GMAIL_USER}>`,
+        from: `MoSaidCuts <${process.env.GMAIL_USER}>`,
         to: booking.email,
-        subject: `Herinnering: uw afspraak morgen – ${booking.code}`,
+        subject: `Herinnering: uw afspraak morgen om ${booking.time}`,
+        text: [
+          `Hallo ${booking.name},`,
+          '',
+          'Dit is een herinnering voor uw afspraak morgen bij MoSaidCuts Barbershop.',
+          '',
+          `Boekingscode: ${booking.code}`,
+          `Dienst: ${booking.service}`,
+          `Datum: ${formatDateNL(booking.date)}`,
+          `Tijd: ${booking.time}`,
+          `Prijs: EUR ${booking.price}`,
+          '',
+          `Kunt u niet komen? Annuleer via: ${cancelUrl}`,
+          '',
+          'Tot morgen,',
+          'MoSaidCuts Barbershop',
+        ].join('\n'),
         html: `
-          <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">
-            <div style="background:#1d4ed8;padding:24px 32px;border-radius:12px 12px 0 0;">
-              <h1 style="color:#fff;margin:0;font-size:24px;">✂ MoSaidCuts</h1>
-            </div>
-            <div style="background:#f9fafb;padding:32px;border-radius:0 0 12px 12px;border:1px solid #e5e7eb;">
-              <h2 style="color:#1d4ed8;margin-top:0;">Herinnering afspraak morgen</h2>
-              <p>Hallo <strong>${esc(booking.name)}</strong>, dit is een herinnering voor uw afspraak van morgen.</p>
-              <div style="background:#dbeafe;border-radius:10px;padding:20px;margin:20px 0;">
-                <p style="margin:6px 0;"><strong>Boekingscode:</strong> <span style="font-size:18px;font-weight:800;color:#1d4ed8;">${booking.code}</span></p>
-                <p style="margin:6px 0;"><strong>Dienst:</strong> ${esc(booking.service)}</p>
-                <p style="margin:6px 0;"><strong>Datum:</strong> ${formatDateNL(booking.date)}</p>
-                <p style="margin:6px 0;"><strong>Tijd:</strong> ${booking.time}</p>
-                <p style="margin:6px 0;"><strong>Prijs:</strong> €${booking.price}</p>
-              </div>
-              <p style="color:#555;">Kunt u niet komen? Annuleer dan zo snel mogelijk via de knop hieronder.</p>
-              <div style="text-align:center;margin:24px 0;">
-                <a href="${cancelUrl}"
-                  style="display:inline-block;background:#dc2626;color:#fff;font-weight:700;padding:12px 28px;border-radius:10px;text-decoration:none;font-size:15px;">
-                  Afspraak annuleren
-                </a>
-              </div>
-              <p style="color:#888;font-size:12px;text-align:center;">Tot morgen bij MoSaidCuts!</p>
-            </div>
+          <div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1f2937;">
+            <p style="font-size:16px;font-weight:600;margin:0 0 24px;">MoSaidCuts Barbershop</p>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 16px;">Hallo ${esc(booking.name)},</p>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 20px;">Dit is een herinnering voor uw afspraak morgen.</p>
+            <table style="width:100%;border-collapse:collapse;font-size:15px;margin:0 0 24px;">
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Boekingscode</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${booking.code}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Dienst</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${esc(booking.service)}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Datum</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${formatDateNL(booking.date)}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Tijd</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${booking.time}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;">Prijs</td><td style="padding:8px 0;text-align:right;font-weight:600;">&euro;${booking.price}</td></tr>
+            </table>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 12px;">Kunt u niet komen?</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:separate;margin:0 0 24px;">
+              <tr><td><a href="${cancelUrl}" style="display:block;font-size:15px;font-weight:600;text-align:center;text-decoration:none;padding:12px 20px;border-radius:8px;background:#ffffff;color:#dc2626;border:1px solid #dc2626;">Afspraak annuleren</a></td></tr>
+            </table>
+            <p style="font-size:13px;line-height:1.6;color:#6b7280;margin:0;border-top:1px solid #e5e7eb;padding-top:16px;">Tot morgen bij MoSaidCuts.</p>
           </div>
         `,
       })

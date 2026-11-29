@@ -197,7 +197,7 @@ export default function BookingPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string,string>>({})
-  const [services, setServices] = useState<Service[]>(FALLBACK_SERVICES)
+  const [services, setServices] = useState<Service[] | null>(null)
   const [availability, setAvailability] = useState<Record<string, boolean>>({
     '0': false, '1': true, '2': true, '3': true, '4': true, '5': true, '6': false,
   })
@@ -287,7 +287,7 @@ export default function BookingPage() {
       .then(r => r.json())
       .then(d => {
         const s = d.settings ?? {}
-        if (s.services) setServices(JSON.parse(s.services))
+        setServices(s.services ? JSON.parse(s.services) : FALLBACK_SERVICES)
         if (s.day_schedule) {
           const sched: Record<string, {open: boolean}> = JSON.parse(s.day_schedule)
           const avail: Record<string, boolean> = {}
@@ -298,7 +298,7 @@ export default function BookingPage() {
         }
         if (s.blocked_dates) setBlockedDates(JSON.parse(s.blocked_dates))
       })
-      .catch(() => {})
+      .catch(() => setServices(prev => prev ?? FALLBACK_SERVICES))
 
     // Handle cancel link from email (?annuleer=MSCXXXXX)
     const params = new URLSearchParams(window.location.search)
@@ -842,7 +842,10 @@ export default function BookingPage() {
                   <h2 className="text-xl font-black text-white mb-1">Kies een dienst</h2>
                   <p className="text-gray-500 text-sm mb-5">Selecteer de gewenste behandeling</p>
                   <div className="space-y-3">
-                    {services.map(s => (
+                    {services === null && [0, 1, 2].map(i => (
+                      <div key={i} className="skeleton h-[74px] rounded-xl border border-[#2a2a2a]" />
+                    ))}
+                    {services?.map(s => (
                       <button key={s.id} onClick={() => { setService(s); setStep(2); const now = new Date(); fetchMonthAvailability(`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`, s.duration) }}
                         className={['w-full flex items-center justify-between p-4 rounded-xl border transition-all text-left',
                           service?.id === s.id

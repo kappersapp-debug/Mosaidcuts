@@ -76,25 +76,35 @@ export async function POST(request: Request) {
   if (email) {
     try {
       await transporter.sendMail({
-        from: `MoSaidCuts ✂ <${process.env.GMAIL_USER}>`,
+        from: `MoSaidCuts <${process.env.GMAIL_USER}>`,
         to: email,
-        subject: 'Wachtlijst bevestigd – MoSaidCuts',
+        subject: `U staat op de wachtlijst voor ${formatDateNL(preferred_date)}`,
+        text: [
+          `Hallo ${name},`,
+          '',
+          'Uw aanmelding voor de wachtlijst bij MoSaidCuts Barbershop is ontvangen.',
+          '',
+          `Voorkeursdatum: ${formatDateNL(preferred_date)}`,
+          ...(service ? [`Dienst: ${service}`] : []),
+          ...(note ? [`Notitie: ${note}`] : []),
+          '',
+          'Zodra er een plek vrijkomt wordt u ingepland en ontvangt u een bevestiging.',
+          '',
+          'MoSaidCuts Barbershop',
+        ].join('\n'),
         html: `
-          <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">
-            <div style="background:#1d4ed8;padding:24px 32px;border-radius:12px 12px 0 0;">
-              <h1 style="color:#fff;margin:0;font-size:24px;">✂ MoSaidCuts</h1>
-            </div>
-            <div style="background:#f9fafb;padding:32px;border-radius:0 0 12px 12px;border:1px solid #e5e7eb;">
-              <h2 style="color:#1d4ed8;margin-top:0;">Je staat op de wachtlijst!</h2>
-              <p>Hallo <strong>${esc(name)}</strong>, je aanmelding is ontvangen.</p>
-              <div style="background:#dbeafe;border-radius:10px;padding:20px;margin:20px 0;">
-                <p style="margin:6px 0;"><strong>Voorkeursdatum:</strong> ${formatDateNL(preferred_date)}</p>
-                ${service ? `<p style="margin:6px 0;"><strong>Dienst:</strong> ${esc(service)}</p>` : ''}
-                ${note ? `<p style="margin:6px 0;"><strong>Notitie:</strong> ${esc(note)}</p>` : ''}
-              </div>
-              <p style="color:#555;font-size:14px;">Zodra er een plek vrijkomt word je ingepland en ontvang je een bevestiging van je afspraak.</p>
-              <p style="color:#888;font-size:12px;text-align:center;margin-top:24px;">MoSaidCuts — Altijd scherp</p>
-            </div>
+          <div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1f2937;">
+            <p style="font-size:16px;font-weight:600;margin:0 0 24px;">MoSaidCuts Barbershop</p>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 16px;">Hallo ${esc(name)},</p>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 20px;">Uw aanmelding voor de wachtlijst is ontvangen.</p>
+            <table style="width:100%;border-collapse:collapse;font-size:15px;margin:0 0 24px;">
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Voorkeursdatum</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${formatDateNL(preferred_date)}</td></tr>
+              ${service ? `<tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Dienst</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${esc(service)}</td></tr>` : ''}
+              ${note ? `<tr><td style="padding:8px 0;color:#6b7280;">Notitie</td><td style="padding:8px 0;text-align:right;font-weight:600;">${esc(note)}</td></tr>` : ''}
+            </table>
+            <p style="font-size:13px;line-height:1.6;color:#6b7280;margin:0;border-top:1px solid #e5e7eb;padding-top:16px;">
+              Zodra er een plek vrijkomt wordt u ingepland en ontvangt u een bevestiging.
+            </p>
           </div>
         `,
       })

@@ -12,25 +12,42 @@ function fmtDate(ds: string) {
   return `${NL_DAYS[d.getDay()]} ${d.getDate()} ${NL_MONTHS[d.getMonth()]} ${d.getFullYear()}`
 }
 
-export function cancelMailHtml(b: { name: string; code: string; service: string; date: string; time: string }) {
+type CancelledBooking = { name: string; code: string; service: string; date: string; time: string }
+
+export function cancelMailHtml(b: CancelledBooking) {
   return `
-    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">
-      <div style="background:#dc2626;padding:24px 32px;border-radius:12px 12px 0 0;">
-        <h1 style="color:#fff;margin:0;font-size:24px;">✂ MoSaidCuts</h1>
-      </div>
-      <div style="background:#f9fafb;padding:32px;border-radius:0 0 12px 12px;border:1px solid #e5e7eb;">
-        <h2 style="color:#dc2626;margin-top:0;">Afspraak geannuleerd</h2>
-        <p>Hallo <strong>${esc(b.name)}</strong>, uw afspraak is geannuleerd.</p>
-        <div style="background:#fee2e2;border-radius:10px;padding:20px;margin:20px 0;">
-          <p style="margin:6px 0;"><strong>Code:</strong> ${b.code}</p>
-          <p style="margin:6px 0;"><strong>Dienst:</strong> ${esc(b.service)}</p>
-          <p style="margin:6px 0;"><strong>Datum:</strong> ${fmtDate(b.date)}</p>
-          <p style="margin:6px 0;"><strong>Tijd:</strong> ${b.time}</p>
-        </div>
-        <p style="color:#888;font-size:13px;">Wilt u een nieuwe afspraak maken? Ga naar onze website.</p>
-      </div>
+    <div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1f2937;">
+      <p style="font-size:16px;font-weight:600;margin:0 0 24px;">MoSaidCuts Barbershop</p>
+      <p style="font-size:15px;line-height:1.6;margin:0 0 16px;">Hallo ${esc(b.name)},</p>
+      <p style="font-size:15px;line-height:1.6;margin:0 0 20px;">Uw afspraak is geannuleerd. Hieronder de details van de geannuleerde afspraak.</p>
+      <table style="width:100%;border-collapse:collapse;font-size:15px;margin:0 0 24px;">
+        <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Code</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${b.code}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Dienst</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${esc(b.service)}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Datum</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${fmtDate(b.date)}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;">Tijd</td><td style="padding:8px 0;text-align:right;font-weight:600;">${b.time}</td></tr>
+      </table>
+      <p style="font-size:13px;line-height:1.6;color:#6b7280;margin:0;border-top:1px solid #e5e7eb;padding-top:16px;">
+        Wilt u een nieuwe afspraak maken? Ga naar onze website.
+      </p>
     </div>
   `
+}
+
+export function cancelMailText(b: CancelledBooking) {
+  return [
+    `Hallo ${b.name},`,
+    '',
+    'Uw afspraak bij MoSaidCuts Barbershop is geannuleerd.',
+    '',
+    `Code: ${b.code}`,
+    `Dienst: ${b.service}`,
+    `Datum: ${fmtDate(b.date)}`,
+    `Tijd: ${b.time}`,
+    '',
+    'Wilt u een nieuwe afspraak maken? Ga naar onze website.',
+    '',
+    'MoSaidCuts Barbershop',
+  ].join('\n')
 }
 
 export async function GET(request: Request) {
@@ -88,9 +105,10 @@ export async function POST(request: Request) {
 
   try {
     await transporter.sendMail({
-      from: `MoSaidCuts ✂ <${process.env.GMAIL_USER}>`,
+      from: `MoSaidCuts <${process.env.GMAIL_USER}>`,
       to: booking.email,
-      subject: `Afspraak geannuleerd – ${booking.code}`,
+      subject: `Uw afspraak van ${fmtDate(booking.date)} is geannuleerd`,
+      text: cancelMailText(booking),
       html: cancelMailHtml(booking),
     })
   } catch (err) { console.warn('[MoSaidCuts] Cancel mail failed:', err) }
