@@ -4,7 +4,7 @@ import { verifyPortalAuth } from '@/lib/auth'
 import { supabaseAdmin } from '@/lib/supabase'
 import { NextRequest } from 'next/server'
 import { transporter } from '@/lib/mailer'
-import { cancelMailHtml } from '@/app/api/bookings/cancel/route'
+import { cancelMailHtml, cancelMailText } from '@/app/api/bookings/cancel/route'
 
 function esc(s: unknown): string {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -98,9 +98,10 @@ export async function DELETE(request: Request) {
   if (booking?.email) {
     try {
       await transporter.sendMail({
-        from: `MoSaidCuts ✂ <${process.env.GMAIL_USER}>`,
+        from: `MoSaidCuts <${process.env.GMAIL_USER}>`,
         to: booking.email,
-        subject: `Afspraak geannuleerd – ${booking.code}`,
+        subject: `Uw afspraak is geannuleerd (${booking.code})`,
+        text: cancelMailText(booking),
         html: cancelMailHtml(booking),
       })
     } catch { /* non-fatal */ }
@@ -141,30 +142,45 @@ export async function POST(request: Request) {
     const rescheduleUrl = `${base}/?verzet=${code}`
     try {
       await transporter.sendMail({
-        from: `MoSaidCuts ✂ <${process.env.GMAIL_USER}>`,
+        from: `MoSaidCuts <${process.env.GMAIL_USER}>`,
         to: normalizedEmail,
-        subject: `Afspraak bevestigd – ${code}`,
+        subject: `Uw afspraak op ${formatDateNL(date)} om ${time}`,
+        text: [
+          `Hallo ${name},`,
+          '',
+          'Uw afspraak bij MoSaidCuts Barbershop is bevestigd.',
+          '',
+          `Boekingscode: ${code}`,
+          `Dienst: ${service}`,
+          `Datum: ${formatDateNL(date)}`,
+          `Tijd: ${time}`,
+          `Prijs: EUR ${price ?? 0}`,
+          '',
+          `Afspraak verzetten: ${rescheduleUrl}`,
+          `Afspraak annuleren: ${cancelUrl}`,
+          '',
+          'Tot ziens,',
+          'MoSaidCuts Barbershop',
+        ].join('\n'),
         html: `
-          <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">
-            <div style="background:#1d4ed8;padding:24px 32px;border-radius:12px 12px 0 0;">
-              <h1 style="color:#fff;margin:0;font-size:24px;">✂ MoSaidCuts</h1>
-            </div>
-            <div style="background:#f9fafb;padding:32px;border-radius:0 0 12px 12px;border:1px solid #e5e7eb;">
-              <h2 style="color:#1d4ed8;margin-top:0;">Afspraak bevestigd!</h2>
-              <p>Hallo <strong>${esc(name)}</strong>, uw afspraak is bevestigd.</p>
-              <div style="background:#dbeafe;border-radius:10px;padding:20px;margin:20px 0;">
-                <p style="margin:6px 0;"><strong>Boekingscode:</strong> <span style="font-size:18px;font-weight:800;color:#1d4ed8;">${code}</span></p>
-                <p style="margin:6px 0;"><strong>Dienst:</strong> ${esc(service)}</p>
-                <p style="margin:6px 0;"><strong>Datum:</strong> ${formatDateNL(date)}</p>
-                <p style="margin:6px 0;"><strong>Tijd:</strong> ${time}</p>
-                <p style="margin:6px 0;"><strong>Prijs:</strong> €${price ?? 0}</p>
-              </div>
-              <div style="text-align:center;margin:24px 0;">
-                <a href="${rescheduleUrl}" style="display:block;background:#1d4ed8;color:#fff;font-weight:700;padding:13px 22px;border-radius:10px;text-decoration:none;font-size:15px;margin-bottom:10px;">Afspraak verzetten</a>
-                <a href="${cancelUrl}" style="display:block;background:#dc2626;color:#fff;font-weight:700;padding:13px 22px;border-radius:10px;text-decoration:none;font-size:15px;">Afspraak annuleren</a>
-              </div>
-              <p style="color:#888;font-size:12px;text-align:center;">Of gebruik boekingscode <strong>${code}</strong> op de website.</p>
-            </div>
+          <div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1f2937;">
+            <p style="font-size:16px;font-weight:600;margin:0 0 24px;">MoSaidCuts Barbershop</p>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 16px;">Hallo ${esc(name)},</p>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 20px;">Uw afspraak is bevestigd. Hieronder vindt u de details.</p>
+            <table style="width:100%;border-collapse:collapse;font-size:15px;margin:0 0 24px;">
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Boekingscode</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${code}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Dienst</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${esc(service)}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Datum</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${formatDateNL(date)}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Tijd</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${time}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;">Prijs</td><td style="padding:8px 0;text-align:right;font-weight:600;">&euro;${price ?? 0}</td></tr>
+            </table>
+            <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:separate;margin:0 0 24px;">
+              <tr><td style="padding:0 0 10px;"><a href="${rescheduleUrl}" style="display:block;font-size:15px;font-weight:600;text-align:center;text-decoration:none;padding:12px 20px;border-radius:8px;background:#1d4ed8;color:#ffffff;border:1px solid #1d4ed8;">Afspraak verzetten</a></td></tr>
+              <tr><td><a href="${cancelUrl}" style="display:block;font-size:15px;font-weight:600;text-align:center;text-decoration:none;padding:12px 20px;border-radius:8px;background:#ffffff;color:#dc2626;border:1px solid #dc2626;">Afspraak annuleren</a></td></tr>
+            </table>
+            <p style="font-size:13px;line-height:1.6;color:#6b7280;margin:0;border-top:1px solid #e5e7eb;padding-top:16px;">
+              U kunt ook boekingscode ${code} gebruiken op onze website.
+            </p>
           </div>
         `,
       })
@@ -243,30 +259,45 @@ export async function PATCH(request: Request) {
     const rescheduleUrl = `${base}/?verzet=${updated.code}`
     try {
       await transporter.sendMail({
-        from: `MoSaidCuts ✂ <${process.env.GMAIL_USER}>`,
+        from: `MoSaidCuts <${process.env.GMAIL_USER}>`,
         to: normalizedEmail,
-        subject: `Afspraak bijgewerkt – ${updated.code}`,
+        subject: `Uw afspraak is bijgewerkt (${updated.code})`,
+        text: [
+          `Hallo ${name},`,
+          '',
+          'Uw afspraak bij MoSaidCuts Barbershop is bijgewerkt.',
+          '',
+          `Boekingscode: ${updated.code}`,
+          `Dienst: ${service}`,
+          `Datum: ${formatDateNL(date)}`,
+          `Tijd: ${time}`,
+          `Prijs: EUR ${price ?? 0}`,
+          '',
+          `Afspraak verzetten: ${rescheduleUrl}`,
+          `Afspraak annuleren: ${cancelUrl}`,
+          '',
+          'Tot ziens,',
+          'MoSaidCuts Barbershop',
+        ].join('\n'),
         html: `
-          <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">
-            <div style="background:#1d4ed8;padding:24px 32px;border-radius:12px 12px 0 0;">
-              <h1 style="color:#fff;margin:0;font-size:24px;">✂ MoSaidCuts</h1>
-            </div>
-            <div style="background:#f9fafb;padding:32px;border-radius:0 0 12px 12px;border:1px solid #e5e7eb;">
-              <h2 style="color:#1d4ed8;margin-top:0;">Afspraak bijgewerkt</h2>
-              <p>Hallo <strong>${esc(name)}</strong>, uw afspraak is bijgewerkt.</p>
-              <div style="background:#dbeafe;border-radius:10px;padding:20px;margin:20px 0;">
-                <p style="margin:6px 0;"><strong>Boekingscode:</strong> <span style="font-size:18px;font-weight:800;color:#1d4ed8;">${updated.code}</span></p>
-                <p style="margin:6px 0;"><strong>Dienst:</strong> ${esc(service)}</p>
-                <p style="margin:6px 0;"><strong>Datum:</strong> ${formatDateNL(date)}</p>
-                <p style="margin:6px 0;"><strong>Tijd:</strong> ${time}</p>
-                <p style="margin:6px 0;"><strong>Prijs:</strong> €${price ?? 0}</p>
-              </div>
-              <div style="text-align:center;margin:24px 0;">
-                <a href="${rescheduleUrl}" style="display:block;background:#1d4ed8;color:#fff;font-weight:700;padding:13px 22px;border-radius:10px;text-decoration:none;font-size:15px;margin-bottom:10px;">Afspraak verzetten</a>
-                <a href="${cancelUrl}" style="display:block;background:#dc2626;color:#fff;font-weight:700;padding:13px 22px;border-radius:10px;text-decoration:none;font-size:15px;">Afspraak annuleren</a>
-              </div>
-              <p style="color:#888;font-size:12px;text-align:center;">Of gebruik boekingscode <strong>${updated.code}</strong> op de website.</p>
-            </div>
+          <div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1f2937;">
+            <p style="font-size:16px;font-weight:600;margin:0 0 24px;">MoSaidCuts Barbershop</p>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 16px;">Hallo ${esc(name)},</p>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 20px;">Uw afspraak is bijgewerkt. Hieronder de actuele details.</p>
+            <table style="width:100%;border-collapse:collapse;font-size:15px;margin:0 0 24px;">
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Boekingscode</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${updated.code}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Dienst</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${esc(service)}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Datum</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${formatDateNL(date)}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Tijd</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${time}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;">Prijs</td><td style="padding:8px 0;text-align:right;font-weight:600;">&euro;${price ?? 0}</td></tr>
+            </table>
+            <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:separate;margin:0 0 24px;">
+              <tr><td style="padding:0 0 10px;"><a href="${rescheduleUrl}" style="display:block;font-size:15px;font-weight:600;text-align:center;text-decoration:none;padding:12px 20px;border-radius:8px;background:#1d4ed8;color:#ffffff;border:1px solid #1d4ed8;">Afspraak verzetten</a></td></tr>
+              <tr><td><a href="${cancelUrl}" style="display:block;font-size:15px;font-weight:600;text-align:center;text-decoration:none;padding:12px 20px;border-radius:8px;background:#ffffff;color:#dc2626;border:1px solid #dc2626;">Afspraak annuleren</a></td></tr>
+            </table>
+            <p style="font-size:13px;line-height:1.6;color:#6b7280;margin:0;border-top:1px solid #e5e7eb;padding-top:16px;">
+              U kunt ook boekingscode ${updated.code} gebruiken op onze website.
+            </p>
           </div>
         `,
       })

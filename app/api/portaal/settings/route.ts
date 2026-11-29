@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic'
 import { verifyPortalAuth, makeSessionToken } from '@/lib/auth'
 import { supabaseAdmin } from '@/lib/supabase'
 import { transporter } from '@/lib/mailer'
-import { cancelMailHtml } from '@/app/api/bookings/cancel/route'
+import { cancelMailHtml, cancelMailText } from '@/app/api/bookings/cancel/route'
 import { cookies } from 'next/headers'
 import bcrypt from 'bcryptjs'
 
@@ -44,9 +44,10 @@ export async function POST(request: Request) {
         for (const booking of affected) {
           try {
             await transporter.sendMail({
-              from: `MoSaidCuts ✂ <${process.env.GMAIL_USER}>`,
+              from: `MoSaidCuts <${process.env.GMAIL_USER}>`,
               to: booking.email,
-              subject: `Afspraak geannuleerd – ${booking.code}`,
+              subject: `Uw afspraak is geannuleerd (${booking.code})`,
+              text: cancelMailText(booking),
               html: cancelMailHtml(booking),
             })
           } catch { /* non-fatal */ }

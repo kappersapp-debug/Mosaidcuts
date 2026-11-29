@@ -56,24 +56,29 @@ export async function POST(request: Request) {
     // Notify per cancelled booking (fire and forget)
     for (const b of bookings) {
       transporter.sendMail({
-        from: `MoSaidCuts ✂ <${process.env.GMAIL_USER}>`,
+        from: `MoSaidCuts <${process.env.GMAIL_USER}>`,
         to: lowerEmail,
-        subject: `Afspraak geannuleerd – ${b.code}`,
+        subject: `Uw afspraak is geannuleerd (${b.code})`,
+        text: [
+          'Uw afspraak bij MoSaidCuts Barbershop is geannuleerd.',
+          '',
+          `Code: ${b.code}`,
+          `Dienst: ${b.service}`,
+          `Datum: ${formatDateNL(b.date)}`,
+          `Tijd: ${b.time}`,
+          '',
+          'MoSaidCuts Barbershop',
+        ].join('\n'),
         html: `
-          <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;">
-            <div style="background:#dc2626;padding:24px 32px;border-radius:12px 12px 0 0;">
-              <h1 style="color:#fff;margin:0;font-size:24px;">✂ MoSaidCuts</h1>
-            </div>
-            <div style="background:#f9fafb;padding:32px;border-radius:0 0 12px 12px;border:1px solid #e5e7eb;">
-              <h2 style="color:#dc2626;margin-top:0;">Afspraak geannuleerd</h2>
-              <p>Helaas is uw afspraak geannuleerd.</p>
-              <div style="background:#fee2e2;border-radius:10px;padding:16px;margin:16px 0;">
-                <p style="margin:4px 0;"><strong>Code:</strong> ${b.code}</p>
-                <p style="margin:4px 0;"><strong>Dienst:</strong> ${b.service}</p>
-                <p style="margin:4px 0;"><strong>Datum:</strong> ${formatDateNL(b.date)}</p>
-                <p style="margin:4px 0;"><strong>Tijd:</strong> ${b.time}</p>
-              </div>
-            </div>
+          <div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1f2937;">
+            <p style="font-size:16px;font-weight:600;margin:0 0 24px;">MoSaidCuts Barbershop</p>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 20px;">Uw afspraak is geannuleerd.</p>
+            <table style="width:100%;border-collapse:collapse;font-size:15px;">
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Code</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${b.code}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Dienst</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${b.service}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #e5e7eb;">Datum</td><td style="padding:8px 0;text-align:right;font-weight:600;border-bottom:1px solid #e5e7eb;">${formatDateNL(b.date)}</td></tr>
+              <tr><td style="padding:8px 0;color:#6b7280;">Tijd</td><td style="padding:8px 0;text-align:right;font-weight:600;">${b.time}</td></tr>
+            </table>
           </div>
         `,
       }).catch(() => {})
